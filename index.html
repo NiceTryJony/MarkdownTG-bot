@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Формат-бот</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --bg: var(--tg-theme-bg-color, #ffffff);
+    --text: var(--tg-theme-text-color, #000000);
+    --hint: var(--tg-theme-hint-color, #999999);
+    --link: var(--tg-theme-link-color, #2481cc);
+    --button: var(--tg-theme-button-color, #2481cc);
+    --button-text: var(--tg-theme-button-text-color, #ffffff);
+    --secondary-bg: var(--tg-theme-secondary-bg-color, #f0f0f0);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 12px;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  h3 { margin: 4px 0 10px; font-size: 16px; }
+  .mode-switch {
+    display: flex;
+    background: var(--secondary-bg);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 10px;
+  }
+  .mode-switch button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .mode-switch button.active {
+    background: var(--button);
+    color: var(--button-text);
+  }
+  textarea {
+    width: 100%;
+    min-height: 30vh;
+    border: 1px solid var(--hint);
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 15px;
+    background: var(--bg);
+    color: var(--text);
+    resize: vertical;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .label {
+    font-size: 13px;
+    color: var(--hint);
+    margin: 14px 0 6px;
+  }
+  .preview {
+    border: 1px dashed var(--hint);
+    border-radius: 10px;
+    padding: 10px;
+    min-height: 60px;
+    font-size: 15px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .preview b { font-weight: 600; }
+  .preview code {
+    background: var(--secondary-bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-family: ui-monospace, monospace;
+  }
+  .preview pre {
+    background: var(--secondary-bg);
+    padding: 8px;
+    border-radius: 8px;
+    overflow-x: auto;
+  }
+  .preview a { color: var(--link); }
+  .hint { font-size: 12px; color: var(--hint); margin-top: 6px; }
+</style>
+</head>
+<body>
+  <h3>Отправить форматированный текст</h3>
+
+  <div class="mode-switch">
+    <button id="btn-md" class="active">Markdown</button>
+    <button id="btn-html">HTML</button>
+  </div>
+
+  <textarea id="input" placeholder="Вставь текст с разметкой...&#10;&#10;Markdown: **жирный**, _курсив_, `код`, ~~зачёркнутый~~, [ссылка](url)&#10;HTML: &lt;b&gt;жирный&lt;/b&gt;, &lt;i&gt;курсив&lt;/i&gt;, &lt;code&gt;код&lt;/code&gt;"></textarea>
+
+  <div class="label">Превью</div>
+  <div id="preview" class="preview"></div>
+  <div class="hint">Превью приблизительное, точный рендер сделает Telegram при отправке</div>
+
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  let mode = 'markdown';
+  const input = document.getElementById('input');
+  const preview = document.getElementById('preview');
+  const btnMd = document.getElementById('btn-md');
+  const btnHtml = document.getElementById('btn-html');
+
+  function setMode(m) {
+    mode = m;
+    btnMd.classList.toggle('active', m === 'markdown');
+    btnHtml.classList.toggle('active', m === 'html');
+    renderPreview();
+  }
+  btnMd.onclick = () => setMode('markdown');
+  btnHtml.onclick = () => setMode('html');
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function mdToPreviewHtml(src) {
+    let s = escapeHtml(src);
+    s = s.replace(/```([\s\S]*?)```/g, (_, code) => `<pre>${code}</pre>`);
+    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+    s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+    s = s.replace(/__(.+?)__/g, '<u>$1</u>');
+    s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
+    s = s.replace(/(?<!\*)\*(?!\*)([^*]+)\*(?!\*)/g, '<i>$1</i>');
+    s = s.replace(/(?<!_)_(?!_)([^_]+)_(?!_)/g, '<i>$1</i>');
+    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+    return s;
+  }
+
+  function renderPreview() {
+    const val = input.value;
+    if (!val.trim()) { preview.innerHTML = '<span style="color:var(--hint)">Пусто</span>'; return; }
+    preview.innerHTML = mode === 'markdown' ? mdToPreviewHtml(val) : val;
+  }
+  input.addEventListener('input', renderPreview);
+  renderPreview();
+
+  function sendData() {
+    const text = input.value;
+    if (!text.trim()) {
+      tg.showAlert('Текст пустой');
+      return;
+    }
+    tg.sendData(JSON.stringify({ mode, text }));
+  }
+
+  tg.MainButton.setText('Отправить');
+  tg.MainButton.show();
+  tg.MainButton.onClick(sendData);
+  input.addEventListener('input', () => {
+    if (input.value.trim()) tg.MainButton.show(); else tg.MainButton.hide();
+  });
+</script>
+</body>
+</html>
