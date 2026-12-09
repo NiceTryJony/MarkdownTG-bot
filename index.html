@@ -3,8 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Формат-бот</title>
+<title>Rich-текст для Telegram</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/9.1.2/marked.min.js"></script>
 <style>
   :root {
     --bg: var(--tg-theme-bg-color, #ffffff);
@@ -27,30 +28,9 @@
     min-height: 100vh;
   }
   h3 { margin: 4px 0 10px; font-size: 16px; }
-  .mode-switch {
-    display: flex;
-    background: var(--secondary-bg);
-    border-radius: 10px;
-    padding: 3px;
-    margin-bottom: 10px;
-  }
-  .mode-switch button {
-    flex: 1;
-    border: none;
-    background: transparent;
-    padding: 8px;
-    border-radius: 8px;
-    font-size: 14px;
-    color: var(--text);
-    cursor: pointer;
-  }
-  .mode-switch button.active {
-    background: var(--button);
-    color: var(--button-text);
-  }
   textarea {
     width: 100%;
-    min-height: 30vh;
+    min-height: 28vh;
     border: 1px solid var(--hint);
     border-radius: 10px;
     padding: 10px;
@@ -64,22 +44,36 @@
     font-size: 13px;
     color: var(--hint);
     margin: 14px 0 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
   }
+  .char-count { font-variant-numeric: tabular-nums; }
+  .char-count.over { color: #e05a4e; font-weight: 600; }
   .preview {
     border: 1px dashed var(--hint);
     border-radius: 10px;
-    padding: 10px;
+    padding: 10px 14px;
     min-height: 60px;
     font-size: 15px;
-    white-space: pre-wrap;
-    word-break: break-word;
+    overflow-x: auto;
   }
-  .preview b { font-weight: 600; }
+  .preview h1, .preview h2, .preview h3,
+  .preview h4, .preview h5, .preview h6 {
+    margin: 10px 0 6px;
+    line-height: 1.25;
+  }
+  .preview h1 { font-size: 1.5em; }
+  .preview h2 { font-size: 1.3em; }
+  .preview h3 { font-size: 1.15em; }
+  .preview p { margin: 6px 0; }
+  .preview b, .preview strong { font-weight: 600; }
   .preview code {
     background: var(--secondary-bg);
     padding: 1px 5px;
     border-radius: 4px;
     font-family: ui-monospace, monospace;
+    font-size: 0.9em;
   }
   .preview pre {
     background: var(--secondary-bg);
@@ -87,65 +81,100 @@
     border-radius: 8px;
     overflow-x: auto;
   }
+  .preview pre code { background: none; padding: 0; }
   .preview a { color: var(--link); }
-  .hint { font-size: 12px; color: var(--hint); margin-top: 6px; }
+  .preview blockquote {
+    border-left: 3px solid var(--button);
+    margin: 8px 0;
+    padding: 2px 0 2px 10px;
+    color: var(--hint);
+  }
+  .preview table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 8px 0;
+    font-size: 0.92em;
+  }
+  .preview th, .preview td {
+    border: 1px solid var(--hint);
+    padding: 5px 8px;
+    text-align: left;
+  }
+  .preview th { background: var(--secondary-bg); }
+  .preview hr { border: none; border-top: 1px solid var(--hint); margin: 10px 0; }
+  .preview ul, .preview ol { margin: 6px 0; padding-left: 22px; }
+  .preview li { margin: 2px 0; }
+  .preview mark {
+    background: color-mix(in srgb, var(--button) 25%, transparent);
+    color: inherit;
+    padding: 0 2px;
+    border-radius: 2px;
+  }
+  .preview .tg-spoiler, .preview span[data-spoiler] {
+    background: var(--secondary-bg);
+    border-radius: 4px;
+    padding: 0 3px;
+    filter: blur(0.4px);
+  }
+  .hint { font-size: 12px; color: var(--hint); margin-top: 8px; line-height: 1.4; }
+  .hint code { font-size: 11px; }
 </style>
 </head>
 <body>
-  <h3>Отправить форматированный текст</h3>
+  <h3>Rich-текст для Telegram</h3>
 
-  <div class="mode-switch">
-    <button id="btn-md" class="active">Markdown</button>
-    <button id="btn-html">HTML</button>
+  <textarea id="input" placeholder="Вставь текст с Markdown-разметкой...&#10;&#10;# Заголовок&#10;**жирный**, _курсив_, ~~зачёркнутый~~, ||спойлер||, ==маркер==, `код`&#10;&#10;| Колонка 1 | Колонка 2 |&#10;|---|---|&#10;| значение | значение |&#10;&#10;- пункт списка&#10;- [ ] задача&#10;&#10;&gt; цитата"></textarea>
+
+  <div class="label">
+    <span>Превью</span>
+    <span class="char-count" id="charCount">0 / 32768</span>
   </div>
-
-  <textarea id="input" placeholder="Вставь текст с разметкой...&#10;&#10;Markdown: **жирный**, _курсив_, `код`, ~~зачёркнутый~~, [ссылка](url)&#10;HTML: &lt;b&gt;жирный&lt;/b&gt;, &lt;i&gt;курсив&lt;/i&gt;, &lt;code&gt;код&lt;/code&gt;"></textarea>
-
-  <div class="label">Превью</div>
   <div id="preview" class="preview"></div>
-  <div class="hint">Превью приблизительное, точный рендер сделает Telegram при отправке</div>
+  <div class="hint">
+    Превью приблизительное (спойлеры/карты/кнопки рендерятся только в самом Telegram).<br>
+    Поддерживается: заголовки <code># ## ###</code>, таблицы, списки (в т.ч. задачи <code>- [ ]</code>),
+    цитаты <code>&gt;</code>, спойлеры <code>||..||</code>, маркер <code>==..==</code>, формулы <code>$x^2$</code>,
+    разделитель <code>---</code> и стандартный <code>**bold**</code>/<code>_italic_</code>/<code>\`code\`</code>.
+  </div>
 
 <script>
   const tg = window.Telegram.WebApp;
   tg.ready();
   tg.expand();
 
-  let mode = 'markdown';
   const input = document.getElementById('input');
   const preview = document.getElementById('preview');
-  const btnMd = document.getElementById('btn-md');
-  const btnHtml = document.getElementById('btn-html');
+  const charCount = document.getElementById('charCount');
 
-  function setMode(m) {
-    mode = m;
-    btnMd.classList.toggle('active', m === 'markdown');
-    btnHtml.classList.toggle('active', m === 'html');
-    renderPreview();
-  }
-  btnMd.onclick = () => setMode('markdown');
-  btnHtml.onclick = () => setMode('html');
+  const LIMIT = 32768; // лимит Rich Message из документации Telegram
 
-  function escapeHtml(s) {
-    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function mdToPreviewHtml(src) {
-    let s = escapeHtml(src);
-    s = s.replace(/```([\s\S]*?)```/g, (_, code) => `<pre>${code}</pre>`);
-    s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
-    s = s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
-    s = s.replace(/__(.+?)__/g, '<u>$1</u>');
-    s = s.replace(/~~(.+?)~~/g, '<s>$1</s>');
-    s = s.replace(/(?<!\*)\*(?!\*)([^*]+)\*(?!\*)/g, '<i>$1</i>');
-    s = s.replace(/(?<!_)_(?!_)([^_]+)_(?!_)/g, '<i>$1</i>');
-    s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
-    return s;
-  }
+  // marked.js понимает GFM (таблицы, чекбоксы, зачёркивание) из коробки —
+  // это даёт честное превью заголовков/таблиц/списков, которые раньше
+  // пришлось бы парсить вручную регулярками.
+  marked.setOptions({ breaks: true, gfm: true });
 
   function renderPreview() {
     const val = input.value;
-    if (!val.trim()) { preview.innerHTML = '<span style="color:var(--hint)">Пусто</span>'; return; }
-    preview.innerHTML = mode === 'markdown' ? mdToPreviewHtml(val) : val;
+    const len = val.length;
+    charCount.textContent = `${len} / ${LIMIT}`;
+    charCount.classList.toggle('over', len > LIMIT);
+
+    if (!val.trim()) {
+      preview.innerHTML = '<span style="color:var(--hint)">Пусто</span>';
+      return;
+    }
+
+    // Telegram-специфичные конструкции, которых нет в обычном GFM,
+    // заменяем на приблизительные HTML-аналоги только для превью —
+    // в само сообщение уходит исходный текст без изменений.
+    // Нюанс: если ячейка таблицы сама содержит "||" (редкость), превью
+    // может слегка разъехаться — это чисто косметическая неточность
+    // предпросмотра, реальный рендер в Telegram не пострадает.
+    let forPreview = val
+      .replace(/\|\|([^|]+)\|\|/g, '<span class="tg-spoiler">$1</span>')
+      .replace(/==([^=]+)==/g, '<mark>$1</mark>');
+
+    preview.innerHTML = marked.parse(forPreview);
   }
   input.addEventListener('input', renderPreview);
   renderPreview();
@@ -156,7 +185,13 @@
       tg.showAlert('Текст пустой');
       return;
     }
-    tg.sendData(JSON.stringify({ mode, text }));
+    if (text.length > LIMIT) {
+      tg.showAlert(`Текст длиннее лимита Telegram (${LIMIT} символов). Сократи и попробуй снова.`);
+      return;
+    }
+    // Отправляем текст как есть — конвертация не нужна: Rich Message markdown
+    // почти полностью совместим с GitHub Flavored Markdown, который пишет пользователь.
+    tg.sendData(JSON.stringify({ text }));
   }
 
   tg.MainButton.setText('Отправить');

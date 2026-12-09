@@ -2,20 +2,18 @@ import asyncio
 import json
 import logging
 import os
-import re
 
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command
+from aiogram.methods import SendRichMessage
 from aiogram.types import (
-    Message,
-    WebAppInfo,
+    InputRichMessage,
     KeyboardButton,
+    Message,
     ReplyKeyboardMarkup,
+    WebAppInfo,
 )
-
 from dotenv import load_dotenv
-
-from converter import markdown_to_mdv2
 
 logging.basicConfig(level=logging.INFO)
 
@@ -44,8 +42,9 @@ async def start(message: Message):
         resize_keyboard=True,
     )
     await message.answer(
-        "Жми кнопку снизу, вставляй текст с разметкой (Markdown или HTML) "
-        "и жми «Отправить» — пришлю его тебе же уже отформатированным.",
+        "Жми кнопку снизу, вставляй текст с разметкой (поддерживаются таблицы, "
+        "заголовки, списки, цитаты, спойлеры — почти весь GitHub-Flavored Markdown) "
+        "и жми «Отправить» — пришлю его тебе же через Rich Message.",
         reply_markup=kb,
     )
 
@@ -54,7 +53,6 @@ async def start(message: Message):
 async def handle_webapp_data(message: Message):
     try:
         payload = json.loads(message.web_app_data.data)
-        mode = payload.get("mode", "markdown")
         text = payload.get("text", "")
     except (json.JSONDecodeError, AttributeError):
         await message.answer("Не удалось прочитать данные из мини-аппа.")
@@ -64,16 +62,24 @@ async def handle_webapp_data(message: Message):
         await message.answer("Пустой текст, нечего отправлять.")
         return
 
+    # Rich Message (Bot API 10.1+): поле markdown принимает почти полный
+    # GitHub-Flavored Markdown — таблицы, заголовки, списки, цитаты, спойлеры
+    # и т.д. — практически без изменений, в отличие от старого MarkdownV2,
+    # где всё приходилось жёстко экранировать вручную.
+    rich_message = InputRichMessage(markdown=text)
+
     try:
-        if mode == "html":
-            await message.answer(text, parse_mode="HTML")
-        else:
-            converted = markdown_to_mdv2(text)
-            await message.answer(converted, parse_mode="MarkdownV2")
+        await bot(
+            SendRichMessage(
+                chat_id=message.chat.id,
+                rich_message=rich_message,
+            )
+        )
     except Exception as e:
-        logging.exception("Ошибка отправки отформатированного сообщения")
+        logging.exception("Ошибка отправки rich-сообщения")
         await message.answer(
-            f"Telegram отклонил разметку (скорее всего, незакрытый тег или сломанная вложенность).\n"
+            "Telegram отклонил разметку (скорее всего, незакрытая таблица, "
+            "незакрытый блок-цитата или превышен лимит в 500 блоков).\n"
             f"Текст ошибки: {e}"
         )
 
