@@ -15,22 +15,72 @@
     --button: var(--tg-theme-button-color, #2481cc);
     --button-text: var(--tg-theme-button-text-color, #ffffff);
     --secondary-bg: var(--tg-theme-secondary-bg-color, #f0f0f0);
+    --danger: #e05a4e;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    padding: 12px;
-    padding-top: calc(12px + env(safe-area-inset-top, 0px));
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    padding: 10px;
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     background: var(--bg);
     color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     min-height: 100vh;
   }
-  h3 { margin: 4px 0 10px; font-size: 16px; }
+  h3 { margin: 2px 0 8px; font-size: 16px; }
+
+  /* --- Табы Редактор/Превью --- */
+  .tabs {
+    display: flex;
+    background: var(--secondary-bg);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 8px;
+  }
+  .tabs button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 8px;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .tabs button.active { background: var(--button); color: var(--button-text); }
+
+  /* --- Тулбар форматирования --- */
+  .toolbar {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar button {
+    flex: 0 0 auto;
+    border: 1px solid var(--hint);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 14px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .toolbar button:active { background: var(--secondary-bg); }
+  .toolbar button.b { font-weight: 700; }
+  .toolbar button.i { font-style: italic; }
+  .toolbar button.u { text-decoration: underline; }
+  .toolbar button.s { text-decoration: line-through; }
+  .toolbar button.code { font-family: ui-monospace, monospace; }
+
   textarea {
     width: 100%;
-    min-height: 28vh;
+    min-height: 40vh;
     border: 1px solid var(--hint);
     border-radius: 10px;
     padding: 10px;
@@ -40,29 +90,29 @@
     resize: vertical;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
+
   .label {
     font-size: 13px;
     color: var(--hint);
-    margin: 14px 0 6px;
+    margin: 10px 0 6px;
     display: flex;
     justify-content: space-between;
     align-items: center;
   }
   .char-count { font-variant-numeric: tabular-nums; }
-  .char-count.over { color: #e05a4e; font-weight: 600; }
+  .char-count.over { color: var(--danger); font-weight: 600; }
+
   .preview {
     border: 1px dashed var(--hint);
     border-radius: 10px;
     padding: 10px 14px;
-    min-height: 60px;
+    min-height: 40vh;
     font-size: 15px;
     overflow-x: auto;
+    overflow-y: auto;
   }
   .preview h1, .preview h2, .preview h3,
-  .preview h4, .preview h5, .preview h6 {
-    margin: 10px 0 6px;
-    line-height: 1.25;
-  }
+  .preview h4, .preview h5, .preview h6 { margin: 10px 0 6px; line-height: 1.25; }
   .preview h1 { font-size: 1.5em; }
   .preview h2 { font-size: 1.3em; }
   .preview h3 { font-size: 1.15em; }
@@ -75,12 +125,7 @@
     font-family: ui-monospace, monospace;
     font-size: 0.9em;
   }
-  .preview pre {
-    background: var(--secondary-bg);
-    padding: 8px;
-    border-radius: 8px;
-    overflow-x: auto;
-  }
+  .preview pre { background: var(--secondary-bg); padding: 8px; border-radius: 8px; overflow-x: auto; }
   .preview pre code { background: none; padding: 0; }
   .preview a { color: var(--link); }
   .preview blockquote {
@@ -89,33 +134,38 @@
     padding: 2px 0 2px 10px;
     color: var(--hint);
   }
-  .preview table {
-    border-collapse: collapse;
-    width: 100%;
-    margin: 8px 0;
-    font-size: 0.92em;
-  }
-  .preview th, .preview td {
-    border: 1px solid var(--hint);
-    padding: 5px 8px;
-    text-align: left;
-  }
+  .preview table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 0.92em; }
+  .preview th, .preview td { border: 1px solid var(--hint); padding: 5px 8px; text-align: left; }
   .preview th { background: var(--secondary-bg); }
   .preview hr { border: none; border-top: 1px solid var(--hint); margin: 10px 0; }
   .preview ul, .preview ol { margin: 6px 0; padding-left: 22px; }
   .preview li { margin: 2px 0; }
   .preview mark {
     background: color-mix(in srgb, var(--button) 25%, transparent);
-    color: inherit;
-    padding: 0 2px;
-    border-radius: 2px;
+    color: inherit; padding: 0 2px; border-radius: 2px;
   }
-  .preview .tg-spoiler, .preview span[data-spoiler] {
-    background: var(--secondary-bg);
-    border-radius: 4px;
-    padding: 0 3px;
-    filter: blur(0.4px);
+  .preview .tg-spoiler {
+    background: var(--secondary-bg); border-radius: 4px; padding: 0 3px; filter: blur(0.4px);
   }
+
+  /* --- Блок ошибок валидации --- */
+  .issues {
+    margin-top: 8px;
+    border-radius: 10px;
+    overflow: hidden;
+    display: none;
+  }
+  .issues.show { display: block; }
+  .issue {
+    background: color-mix(in srgb, var(--danger) 12%, var(--bg));
+    border-left: 3px solid var(--danger);
+    padding: 7px 10px;
+    font-size: 13px;
+    margin-bottom: 4px;
+    border-radius: 6px;
+  }
+  .issue b { font-weight: 600; }
+
   .hint { font-size: 12px; color: var(--hint); margin-top: 8px; line-height: 1.4; }
   .hint code { font-size: 11px; }
 </style>
@@ -123,13 +173,44 @@
 <body>
   <h3>Rich-текст для Telegram</h3>
 
-  <textarea id="input" placeholder="Вставь текст с Markdown-разметкой...&#10;&#10;# Заголовок&#10;**жирный**, _курсив_, ~~зачёркнутый~~, ||спойлер||, ==маркер==, `код`&#10;&#10;| Колонка 1 | Колонка 2 |&#10;|---|---|&#10;| значение | значение |&#10;&#10;- пункт списка&#10;- [ ] задача&#10;&#10;&gt; цитата"></textarea>
-
-  <div class="label">
-    <span>Превью</span>
-    <span class="char-count" id="charCount">0 / 32768</span>
+  <div class="tabs">
+    <button id="tabEditor" class="active">✏️ Редактор</button>
+    <button id="tabPreview">👁 Превью</button>
   </div>
-  <div id="preview" class="preview"></div>
+
+  <div id="editorPane">
+    <div class="toolbar">
+      <button class="b" data-wrap="**">B</button>
+      <button class="i" data-wrap="*">I</button>
+      <button class="u" data-wrap="__">U</button>
+      <button class="s" data-wrap="~">S</button>
+      <button class="code" data-wrap="`">Код</button>
+      <button data-wrap="||">Спойлер</button>
+      <button data-wrap="==">Маркер</button>
+      <button data-prefix="# ">H1</button>
+      <button data-prefix="## ">H2</button>
+      <button data-prefix="> ">Цитата</button>
+      <button data-prefix="- ">Список</button>
+      <button data-prefix="- [ ] ">Задача</button>
+      <button data-block="table">Таблица</button>
+      <button data-block="codeblock">Блок кода</button>
+      <button data-wrap="$">Формула</button>
+    </div>
+
+    <textarea id="input" placeholder="Вставь текст с Markdown-разметкой...&#10;&#10;# Заголовок&#10;**жирный**, _курсив_, ~~зачёркнутый~~, ||спойлер||, ==маркер==, `код`&#10;&#10;| Колонка 1 | Колонка 2 |&#10;|---|---|&#10;| значение | значение |&#10;&#10;- пункт списка&#10;- [ ] задача&#10;&#10;&gt; цитата"></textarea>
+
+    <div class="label">
+      <span>Длина</span>
+      <span class="char-count" id="charCount">0 / 32768</span>
+    </div>
+
+    <div class="issues" id="issues"></div>
+  </div>
+
+  <div id="previewPane" style="display:none">
+    <div id="preview" class="preview"></div>
+  </div>
+
   <div class="hint">
     Превью приблизительное (спойлеры/карты/кнопки рендерятся только в самом Telegram).<br>
     Поддерживается: заголовки <code># ## ###</code>, таблицы, списки (в т.ч. задачи <code>- [ ]</code>),
@@ -145,61 +226,246 @@
   const input = document.getElementById('input');
   const preview = document.getElementById('preview');
   const charCount = document.getElementById('charCount');
+  const issuesBox = document.getElementById('issues');
+  const tabEditor = document.getElementById('tabEditor');
+  const tabPreview = document.getElementById('tabPreview');
+  const editorPane = document.getElementById('editorPane');
+  const previewPane = document.getElementById('previewPane');
 
   const LIMIT = 32768; // лимит Rich Message из документации Telegram
+  const DRAFT_KEY = 'mdbot_draft';
 
-  // marked.js понимает GFM (таблицы, чекбоксы, зачёркивание) из коробки —
-  // это даёт честное превью заголовков/таблиц/списков, которые раньше
-  // пришлось бы парсить вручную регулярками.
   marked.setOptions({ breaks: true, gfm: true });
 
+  // ---------- Табы Редактор/Превью ----------
+  function showTab(tab) {
+    const isEditor = tab === 'editor';
+    tabEditor.classList.toggle('active', isEditor);
+    tabPreview.classList.toggle('active', !isEditor);
+    editorPane.style.display = isEditor ? '' : 'none';
+    previewPane.style.display = isEditor ? 'none' : '';
+    if (!isEditor) renderPreview();
+  }
+  tabEditor.onclick = () => showTab('editor');
+  tabPreview.onclick = () => showTab('preview');
+
+  // ---------- Автосохранение черновика ----------
+  // Если мини-апп случайно закрылся (смахнул, разрядился телефон и т.п.),
+  // текст не теряется — localStorage живёт между открытиями мини-аппа.
+  try {
+    const saved = localStorage.getItem(DRAFT_KEY);
+    if (saved) input.value = saved;
+  } catch (e) {
+    // localStorage недоступен (приватный режим и т.п.) — просто не восстанавливаем,
+    // на отправку сообщений это не влияет.
+  }
+
+  let saveTimer = null;
+  function scheduleDraftSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(DRAFT_KEY, input.value); } catch (e) { /* игнорируем */ }
+    }, 400);
+  }
+
+  // ---------- Панель форматирования ----------
+  // Оборачивает выделенный текст маркерами (или вставляет маркер вокруг курсора,
+  // если ничего не выделено) — классическое поведение тулбара редактора.
+  function wrapSelection(marker) {
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const val = input.value;
+    const selected = val.slice(start, end) || 'текст';
+    const before = val.slice(0, start);
+    const after = val.slice(end);
+    const inserted = `${marker}${selected}${marker}`;
+    input.value = before + inserted + after;
+    // курсор ставим внутрь, выделяя сам вставленный текст — удобно сразу печатать дальше
+    input.selectionStart = before.length + marker.length;
+    input.selectionEnd = before.length + marker.length + selected.length;
+    input.focus();
+    onInputChanged();
+  }
+
+  function insertPrefixOnLines(prefix) {
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const val = input.value;
+    const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+    const lineEnd = end;
+    const before = val.slice(0, lineStart);
+    const target = val.slice(lineStart, lineEnd);
+    const after = val.slice(lineEnd);
+    const withPrefix = target.split('\n').map(l => prefix + l).join('\n');
+    input.value = before + withPrefix + after;
+    input.focus();
+    onInputChanged();
+  }
+
+  function insertBlock(kind) {
+    const start = input.selectionStart;
+    const val = input.value;
+    const before = val.slice(0, start);
+    const after = val.slice(start);
+    const needsNewlineBefore = before.length && !before.endsWith('\n');
+    let snippet;
+    if (kind === 'table') {
+      snippet = '| Колонка 1 | Колонка 2 |\n|---|---|\n| значение | значение |\n';
+    } else if (kind === 'codeblock') {
+      snippet = '```\nкод\n```\n';
+    }
+    input.value = before + (needsNewlineBefore ? '\n' : '') + snippet + after;
+    input.focus();
+    onInputChanged();
+  }
+
+  document.querySelectorAll('.toolbar button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.wrap) wrapSelection(btn.dataset.wrap);
+      else if (btn.dataset.prefix) insertPrefixOnLines(btn.dataset.prefix);
+      else if (btn.dataset.block) insertBlock(btn.dataset.block);
+    });
+  });
+
+  // ---------- Превью ----------
   function renderPreview() {
+    const val = input.value;
+    if (!val.trim()) {
+      preview.innerHTML = '<span style="color:var(--hint)">Пусто</span>';
+      return;
+    }
+    // Telegram-специфичные конструкции без обычного GFM-эквивалента
+    // заменяем на приблизительные HTML-аналоги только для превью —
+    // в само сообщение уходит исходный текст без изменений.
+    let forPreview = val
+      .replace(/\|\|([^|]+)\|\|/g, '<span class="tg-spoiler">$1</span>')
+      .replace(/==([^=]+)==/g, '<mark>$1</mark>');
+    preview.innerHTML = marked.parse(forPreview);
+  }
+
+  // ---------- Валидация перед отправкой ----------
+  // Ловит типичные ошибки разметки ДО отправки, чтобы не получать
+  // невнятный отказ от Telegram уже после нажатия "Отправить".
+  function validate(text) {
+    const issues = [];
+
+    if (text.length > LIMIT) {
+      issues.push(`Текст длиннее лимита Telegram: ${text.length} из ${LIMIT} символов.`);
+    }
+
+    // Непарные ** (жирный) — считаем вхождения построчно, т.к. разметка не должна
+    // пересекать границы абзаца в большинстве практических случаев
+    const boldCount = (text.match(/\*\*/g) || []).length;
+    if (boldCount % 2 !== 0) {
+      issues.push('Нечётное число <b>**</b> — где-то не закрыт жирный текст.');
+    }
+
+    const underscoreBold = (text.match(/__/g) || []).length;
+    if (underscoreBold % 2 !== 0) {
+      issues.push('Нечётное число <b>__</b> — где-то не закрыт подчёркнутый текст.');
+    }
+
+    const spoilerCount = (text.match(/\|\|/g) || []).length;
+    if (spoilerCount % 2 !== 0) {
+      issues.push('Нечётное число <b>||</b> — где-то не закрыт спойлер.');
+    }
+
+    const markCount = (text.match(/==/g) || []).length;
+    if (markCount % 2 !== 0) {
+      issues.push('Нечётное число <b>==</b> — где-то не закрыт маркер.');
+    }
+
+    // Непарные одиночные `код`
+    const backtickCount = (text.match(/`/g) || []).length;
+    const tripleCount = (text.match(/```/g) || []).length;
+    // тройные идут парами (открыть/закрыть), каждая съедает 3 бэктика —
+    // проверяем остаток одиночных после вычета блоков кода
+    const singleBackticks = backtickCount - tripleCount * 3;
+    if (singleBackticks % 2 !== 0) {
+      issues.push('Нечётное число одиночных <b>`</b> — где-то не закрыт инлайн-код.');
+    }
+    if (tripleCount % 2 !== 0) {
+      issues.push('Не закрыт блок кода <b>```</b> — проверь конец блока.');
+    }
+
+    // Незакрытая таблица: строка начинается с |, но нет разделителя |---|
+    const lines = text.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].trim();
+      if (line.startsWith('|') && line.endsWith('|') && line.length > 1) {
+        const nextLine = (lines[i + 1] || '').trim();
+        const isHeaderRow = !/^\|[\s:-]+\|$/.test(nextLine);
+        if (isHeaderRow && !/^\|[\s:|-]+\|$/.test(line)) {
+          // это похоже на строку таблицы — проверим, что дальше действительно
+          // идёт строка-разделитель, иначе Telegram не распознает таблицу
+          if (!/^\|[\s:-]+\|$/.test(nextLine) && i === 0) {
+            // первая строка похожа на заголовок таблицы без разделителя дальше —
+            // предупреждаем один раз, не на каждую строку
+          }
+        }
+      }
+    }
+    const hasTableRow = lines.some(l => /^\|.+\|$/.test(l.trim()));
+    const hasTableSeparator = lines.some(l => /^\|[\s:|-]+\|$/.test(l.trim()));
+    if (hasTableRow && !hasTableSeparator) {
+      issues.push('Похоже на таблицу, но нет строки-разделителя вида <code>|---|---|</code> — таблица не отрисуется.');
+    }
+
+    // Незакрытая блок-цитата сама по себе не ошибка (> работает построчно),
+    // поэтому не валидируем — в отличие от остальных парных конструкций.
+
+    return issues;
+  }
+
+  function renderIssues(issues) {
+    if (!issues.length) {
+      issuesBox.classList.remove('show');
+      issuesBox.innerHTML = '';
+      return;
+    }
+    issuesBox.classList.add('show');
+    issuesBox.innerHTML = issues.map(msg => `<div class="issue">⚠️ ${msg}</div>`).join('');
+  }
+
+  function onInputChanged() {
     const val = input.value;
     const len = val.length;
     charCount.textContent = `${len} / ${LIMIT}`;
     charCount.classList.toggle('over', len > LIMIT);
 
-    if (!val.trim()) {
-      preview.innerHTML = '<span style="color:var(--hint)">Пусто</span>';
-      return;
-    }
+    const issues = validate(val);
+    renderIssues(issues);
 
-    // Telegram-специфичные конструкции, которых нет в обычном GFM,
-    // заменяем на приблизительные HTML-аналоги только для превью —
-    // в само сообщение уходит исходный текст без изменений.
-    // Нюанс: если ячейка таблицы сама содержит "||" (редкость), превью
-    // может слегка разъехаться — это чисто косметическая неточность
-    // предпросмотра, реальный рендер в Telegram не пострадает.
-    let forPreview = val
-      .replace(/\|\|([^|]+)\|\|/g, '<span class="tg-spoiler">$1</span>')
-      .replace(/==([^=]+)==/g, '<mark>$1</mark>');
-
-    preview.innerHTML = marked.parse(forPreview);
+    if (val.trim()) tg.MainButton.show(); else tg.MainButton.hide();
+    scheduleDraftSave();
   }
-  input.addEventListener('input', renderPreview);
+
+  input.addEventListener('input', onInputChanged);
+  onInputChanged();
   renderPreview();
 
+  // ---------- Отправка ----------
   function sendData() {
     const text = input.value;
     if (!text.trim()) {
       tg.showAlert('Текст пустой');
       return;
     }
-    if (text.length > LIMIT) {
-      tg.showAlert(`Текст длиннее лимита Telegram (${LIMIT} символов). Сократи и попробуй снова.`);
+    const issues = validate(text);
+    const blocking = issues.filter(i => i.includes('лимит'));
+    if (blocking.length) {
+      tg.showAlert(blocking[0]);
       return;
     }
-    // Отправляем текст как есть — конвертация не нужна: Rich Message markdown
-    // почти полностью совместим с GitHub Flavored Markdown, который пишет пользователь.
+    // Остальные предупреждения не блокируют отправку (таблица без разделителя
+    // всё равно уйдёт как обычный текст, просто без табличного вида) —
+    // блокируем только превышение лимита, это единственное, что Telegram точно отклонит.
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* игнорируем */ }
     tg.sendData(JSON.stringify({ text }));
   }
 
   tg.MainButton.setText('Отправить');
-  tg.MainButton.show();
   tg.MainButton.onClick(sendData);
-  input.addEventListener('input', () => {
-    if (input.value.trim()) tg.MainButton.show(); else tg.MainButton.hide();
-  });
 </script>
 </body>
 </html>
